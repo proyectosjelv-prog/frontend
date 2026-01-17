@@ -1,0 +1,72 @@
+---
+// src/pages/register.astro
+if (Astro.cookies.has('token')) {
+  return Astro.redirect('/dashboard');
+}
+---
+
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Registro - Mi App</title>
+    <style>
+        body { font-family: sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; background: #f4f4f4; }
+        form { background: white; padding: 2rem; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); width: 300px; }
+        input { width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box;}
+        button { width: 100%; padding: 10px; background: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #218838; }
+        .error { color: red; font-size: 0.9em; display: none; margin-bottom: 10px; }
+        .link { display: block; text-align: center; margin-top: 10px; font-size: 0.9em; }
+    </style>
+</head>
+<body>
+
+    <form id="registerForm">
+        <h2>Crear Cuenta</h2>
+        <div id="errorMessage" class="error"></div>
+
+        <input type="text" name="name" placeholder="Nombre completo" required />
+        <input type="email" name="email" placeholder="Correo electrónico" required />
+        <input type="password" name="password" placeholder="Contraseña" required />
+        
+        <button type="submit">Registrarse</button>
+
+        <a href="/" class="link">¿Ya tienes cuenta? Inicia sesión</a>
+    </form>
+
+    <script>
+        const API_URL = import.meta.env.PUBLIC_API_URL || 'http://localhost:3000';
+        const form = document.getElementById('registerForm');
+        const errorDiv = document.getElementById('errorMessage');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            errorDiv.style.display = 'none';
+            
+            // 1. Capturamos los datos
+            const formData = new FormData(form);
+            const data = Object.fromEntries(formData);
+
+            try {
+                const response = await fetch(`${API_URL}/auth/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.message || 'Error al registrarse');
+                }
+
+                alert('¡Usuario creado con éxito! Ahora inicia sesión.');
+                window.location.href = '/';
+
+            } catch (error) {
+                errorDiv.innerText = error.message;
+                errorDiv.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>

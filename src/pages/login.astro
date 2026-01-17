@@ -1,0 +1,40 @@
+---
+// src/pages/index.astro
+import MainLayout from '../layouts/MainLayout.astro';
+---
+
+<MainLayout title="Iniciar Sesión">
+  <div class="card">
+    <h2 style="text-align: center; color: #333;">Bienvenido 👋</h2>
+    
+    <form id="loginForm" style="margin-top: 1.5rem;">
+      <div style="margin-bottom: 1rem;">
+        <label style="display: block; font-size: 0.9rem; color: #666;">Email</label>
+        <input 
+          type="email" 
+          name="email" 
+          required 
+          placeholder="admin4@prueba.com"
+          style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 4px; margin-top: 0.3rem;"
+        />
+      </div>
+
+      <div style="margin-bottom: 1rem;">
+        <label style="display: block; font-size: 0.9rem; color: #666;">Contraseña</label>
+        <input 
+          type="password" 
+          name="password" 
+          required 
+          placeholder="password123" 
+          style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 4px; margin-top: 0.3rem;"
+        />
+      </div>
+
+      <button type="submit" style="background: #2563eb; color: white;">Entrar</button>
+      
+      <p id="msg-error" class="error-text hidden">Error al entrar</p>
+    </form>
+  </div>
+</MainLayout>
+
+<script src="../scripts/login-logic.ts"></script>
