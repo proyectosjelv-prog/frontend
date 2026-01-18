@@ -1,64 +1,61 @@
 ---
-// src/pages/dashboard.astro
+export const prerender = false;
 import MainLayout from '../layouts/MainLayout.astro';
+import { jwtDecode } from "jwt-decode";
+
+const tokenCookie = Astro.cookies.get('token');
+
+// 1. Protección SSR: Si no hay token, fuera.
+if (!tokenCookie || !tokenCookie.value) {
+    return Astro.redirect('/login');
+}
+
+let userData : any = {};
+let isAdmin = false;
+
+try {
+    userData = jwtDecode(tokenCookie.value);
+    isAdmin = ['ADMIN', 'SUPER_ADMIN'].includes(userData.role);
+} catch (e) {
+    return Astro.redirect('/login');
+}
 ---
 
 <MainLayout title="Panel de Control">
-  
-  <div id="loading" style="text-align: center;">
-    <p>Verificando credenciales... 🕵️‍♂️</p>
-  </div>
-
-  <div id="dashboard-content" class="card hidden">
+  <div class="card" style="max-width: 800px; margin: 0 auto;">
     <header style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
       <div>
-        <h1 style="font-size: 1.5rem; margin: 0;">Hola, <span id="username-display" style="color: #2563eb;">...</span> 👋</h1>
-        <p style="color: #666; margin: 0.2rem 0 0 0; font-size: 0.9rem;">Bienvenido a tu panel privado.</p>
+        <h1 style="margin:0;">Hola, <span style="color: #2563eb;">{userData.email}</span></h1>
+        <p style="color: #666; margin:0;">Bienvenido a tu panel.</p>
       </div>
-      <span id="role-badge" style="padding: 0.25rem 0.75rem; border-radius: 99px; font-size: 0.8rem; font-weight: bold; background: #e5e7eb; color: #374151;">
-        USER
+      <span style="background: #eee; padding: 5px 10px; border-radius: 20px; font-weight: bold;">
+        {userData.role}
       </span>
     </header>
 
-    <div style="display: grid; gap: 1rem; margin-bottom: 2rem;">
-      <div style="background: #f8fafc; padding: 1rem; border-radius: 8px; border: 1px solid #e2e8f0;">
-        <label style="display: block; font-size: 0.75rem; color: #64748b; font-weight: bold; text-transform: uppercase;">Tu Email</label>
-        <p id="email-display" style="margin: 0.2rem 0 0 0; font-weight: 500;">...</p>
-      </div>
-      
-      <div style="background: #f8fafc; padding: 1rem; border-radius: 8px; border: 1px solid #e2e8f0;">
-        <label style="display: block; font-size: 0.75rem; color: #64748b; font-weight: bold; text-transform: uppercase;">Tu ID de Usuario</label>
-        <p id="id-display" style="margin: 0.2rem 0 0 0; font-family: monospace;">...</p>
-      </div>
+    <div style="display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+        <div style="background: #f8fafc; padding: 1rem; border-radius: 8px;">
+            <label style="font-size: 0.8rem; color: #888;">ID USUARIO</label>
+            <p style="margin:0; font-family: monospace;">{userData.id || userData.sub}</p>
+        </div>
     </div>
 
-    <div id="apps-container" style="display: grid; gap: 1rem; margin-top: 2rem;">
-  </div>
+    { isAdmin && (
+        <div style="margin-top: 2rem; padding: 1.5rem; border: 2px dashed #ef4444; background: #fef2f2; border-radius: 8px;">
+            <h3 style="color: #991b1b; margin-top: 0;">⚠️ Zona Peligrosa (Admin)</h3>
+            <p>Aquí iría la lógica para eliminar usuarios usando Scripts de Cliente.</p>
+            <div style="display: flex; gap: 10px;">
+                <input type="number" id="delete-id" placeholder="ID Usuario" style="padding: 5px;" />
+                <button id="btn-delete" class="btn-danger">Eliminar</button>
+            </div>
+            <p id="delete-msg"></p>
+        </div>
+    )}
 
-    <div id="admin-section" class="hidden" style="margin-top: 2rem; padding: 1.5rem; border: 2px dashed #ef4444; border-radius: 8px; background: #fef2f2;">
-      <h3 style="color: #991b1b; margin-top: 0; font-size: 1.1rem; display: flex; align-items: center; gap: 0.5rem;">
-        ⚠️ Zona de Peligro (Admin)
-      </h3>
-      <p style="font-size: 0.9rem; color: #7f1d1d; margin-bottom: 1rem;">Eliminar usuarios permanentemente de la base de datos.</p>
-
-      
-      
-      <div style="display: flex; gap: 10px;">
-        <input type="number" id="delete-id" placeholder="ID Usuario" style="padding: 0.5rem; border: 1px solid #fca5a5; border-radius: 4px; width: 100px;" />
-        <button id="btn-delete" style="background: #ef4444; color: white; border: none; padding: 0.5rem 1rem; border-radius: 4px; cursor: pointer; font-weight: bold;">
-          Eliminar
-        </button>
-      </div>
-      <p id="delete-msg" style="font-size: 0.85rem; margin-top: 0.75rem; font-weight: 500; min-height: 1.2em;"></p>
-    </div>
-
-    <div style="margin-top: 2rem; border-top: 1px solid #e5e7eb; padding-top: 1.5rem;">
-      <button id="btn-logout" style="background: transparent; color: #64748b; border: 1px solid #cbd5e1; width: auto; padding: 0.5rem 1rem;">
-        Cerrar Sesión
-      </button>
+    <div style="margin-top: 2rem; border-top: 1px solid #eee; padding-top: 1rem;">
+        <a href="/change-password" class="btn-secondary">Cambiar Contraseña</a>
     </div>
   </div>
-
 </MainLayout>
 
 <script src="../scripts/dashboard-logic.ts"></script>

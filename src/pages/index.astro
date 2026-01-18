@@ -1,161 +1,61 @@
 ---
-// src/pages/index.astro
+export const prerender = false; // Importante para leer cookies
+
 import MainLayout from '../layouts/MainLayout.astro';
+import { jwtDecode } from "jwt-decode";
+
+// Lógica local solo para decidir qué TARJETAS mostrar
+const tokenCookie = Astro.cookies.get('token');
+let userRole = 'GUEST';
+let isLoggedIn = false;
+
+if (tokenCookie && tokenCookie.value) {
+  try {
+    const decoded : any = jwtDecode(tokenCookie.value);
+    userRole = decoded.role; 
+    isLoggedIn = true;
+  } catch (error) {}
+}
+
+const isAdmin = ['ADMIN', 'SUPER_ADMIN'].includes(userRole);
+const isTeam = ['TEAM', 'CHICKEN', 'ADMIN', 'SUPER_ADMIN'].includes(userRole);
 ---
 
-<MainLayout title="Portal Modular - Inicio">
-  <meta name="description" content="Portal centralizado para gestión de equipos, ventas y administración. Accede a todas tus herramientas en un solo lugar.">
-  
-  <nav style="display: flex; justify-content: space-between; padding: 1.5rem 2rem; background: white; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
-    <div style="font-weight: bold; font-size: 1.2rem; color: #2563eb;">🚀 MiSúperApp</div>
-    
-    <div id="nav-buttons">
-      <a href="/login" id="btn-login-nav" class="nav-btn">Iniciar Sesión</a>
-      <a href="/register">¿No tienes cuenta? Regístrate aquí</a>
-      <a href="/change-password">Cambiar mi contraseña</a>
-      <a href="/dashboard" id="btn-dash-nav" class="nav-btn hidden" style="background: #2563eb; color: white;">Ir al Dashboard</a>
-    </div>
-  </nav>
+<MainLayout title="Inicio - Portal Modular">
+    <h1>Bienvenido al Portal</h1>
 
-  <main style="max-width: 1200px; margin: 0 auto; padding: 4rem 2rem;">
-    
-    <section style="text-align: center; margin-bottom: 4rem;">
-      <h1 style="font-size: 3rem; margin-bottom: 1rem; color: #1f2937;">Gestiona todo tu ecosistema digital</h1>
-      <p style="font-size: 1.25rem; color: #4b5563; max-width: 700px; margin: 0 auto;">
-        La plataforma integral para conectar a tu equipo, gestionar ventas y administrar recursos de forma segura y modular.
-      </p>
-    </section>
-
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem;">
+    <div class="grid-container">
       
-      <article class="public-card">
-        <h3>📊 Para Ventas</h3>
-        <p>Acceso rápido a reportes de facturación y métricas en tiempo real.</p>
-        <a href="/mas-info-ventas" class="card-link">Leer más</a>
-      </article>
+      <div class="card">
+        <h3>🌍 Información Pública</h3>
+        <p>Esto lo ve cualquiera que entre a la web.</p>
+      </div>
 
-      <article class="public-card">
-        <h3>💻 Para Desarrolladores</h3>
-        <p>Documentación centralizada de API y gestión de repositorios.</p>
-        <a href="https://github.com/tu-repo" target="_blank" class="card-link">Ver GitHub</a>
-      </article>
+      { isLoggedIn && (
+        <div class="card" style="border-left: 5px solid blue;">
+          <h3>👤 Zona Usuarios</h3>
+          <p>Solo visible si iniciaste sesión (Cualquier rol).</p>
+        </div>
+      )}
 
-      <article class="public-card">
-        <h3>🔒 Seguridad Total</h3>
-        <p>Gestionamos roles y permisos con la última tecnología en JWT.</p>
-        <div style="margin-top: 1rem; font-size: 0.9rem; color: #059669;">✅ En línea</div>
-      </article>
+      { isTeam && (
+        <div class="card" style="border-left: 5px solid orange;">
+          <h3>🐣 Zona Equipo (Chicken/Team)</h3>
+          <p>Documentos internos del proyecto.</p>
+        </div>
+      )}
+
+      { isAdmin && (
+        <div class="card" style="border-left: 5px solid red;">
+          <h3>⛔ Zona Administrativa</h3>
+          <p>Métricas sensibles y gestión.</p>
+          <a href="/admin-users" style="color: red; font-weight: bold; margin-top: 10px; display: inline-block;">Gestionar Usuarios →</a>
+        </div>
+      )}
 
     </div>
-    <div id="dashboard-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; margin-top: 2rem;">
-
-  <div class="card role-protected" data-allowed="USER,TEAM,ADMIN">
-    <h3 style="color: #2563eb;">👋 Bienvenido</h3>
-    <p>Esta tarjeta la ven todos los usuarios registrados.</p>
-    <button>Ver mi perfil</button>
-  </div>
-
-  <div class="card role-protected" data-allowed="TEAM,ADMIN">
-    <h3 style="color: #059669;">💰 Módulo de Ventas</h3>
-    <p>Acceso a facturación y clientes.</p>
-    <button style="background: #059669; color: white;">Abrir CRM</button>
-  </div>
-
-  <div class="card role-protected" style="border: 2px solid #dc2626;" data-allowed="ADMIN">
-    <h3 style="color: #dc2626;">⚠️ Zona de Peligro</h3>
-    <p>Gestión de base de datos y usuarios.</p>
-    <button style="background: #dc2626; color: white;">Panel de Control</button>
-  </div>
-
-</div>
-
-<div class="public-card role-protected" data-allowed="TEAM,ADMIN">
-  <h3>📂 Archivos Privados</h3>
-  <p>Planos y documentos del proyecto.</p>
-  <a href="/archivos" class="card-link">Ver Carpeta</a>
-</div>
-
-<a href="/descarga" class="role-protected" data-allowed="USER">
-  Descargar Manual
-</a>
-  </main>
 </MainLayout>
 
 <style>
-  .hidden { display: none !important; }
-  
-  .nav-btn {
-    text-decoration: none;
-    padding: 0.5rem 1.2rem;
-    border-radius: 6px;
-    font-weight: 500;
-    margin-left: 1rem;
-    transition: all 0.2s;
-    color: #374151;
-    border: 1px solid transparent;
-  }
-  .nav-btn:hover { background: #f3f4f6; }
-
-  .public-card {
-    background: white;
-    padding: 2rem;
-    border-radius: 12px;
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-    border: 1px solid #e5e7eb;
-    transition: transform 0.2s;
-  }
-  .public-card:hover { transform: translateY(-5px); }
-  .public-card h3 { color: #111827; margin-top: 0; }
-  .public-card p { color: #6b7280; line-height: 1.6; }
-  .card-link { display: inline-block; margin-top: 1rem; color: #2563eb; text-decoration: none; font-weight: 600; }
+  .grid-container { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); margin-top: 2rem; }
 </style>
-
-<script>
-  function mostrarElementosProtegidos(rolUsuario: string) {
-    
-    const elementosOcultos = document.querySelectorAll('.role-protected');
-    
-    elementosOcultos.forEach((elemento) => {
-      const el = elemento as HTMLElement; 
-
-      const rolesPermitidos = el.dataset.allowed?.split(',') || [];
-      
-      if (rolesPermitidos.includes(rolUsuario)) {
-        el.style.display = ''; 
-        el.style.removeProperty('display');
-        el.classList.remove('role-protected');
-      }
-    });
-  }
-
-  async function verificarPermisosLanding() {
-    const token = localStorage.getItem('jwt_token');
-
-    if (!token) {
-      return; 
-    }
-    try {
-      const response = await fetch('http://localhost:3000/auth/profile', {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        const user = data.datos_usuario;
-
-        mostrarElementosProtegidos(user.role);
-
-        const btnLogin = document.getElementById('btn-login-nav');
-        const btnDash = document.getElementById('btn-dash-nav');
-        if(btnLogin) btnLogin.style.display = 'none';
-        if(btnDash) btnDash.style.display = 'block';
-      } else {
-        localStorage.removeItem('jwt_token');
-      }
-    } catch (error) {
-      console.error("Error validando sesión en home:", error);
-    }
-  }
-
-  verificarPermisosLanding();
-</script>

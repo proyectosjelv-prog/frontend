@@ -1,56 +1,58 @@
 ---
-// src/layouts/MainLayout.astro
-interface Props {
-  title: string;
+import { jwtDecode } from "jwt-decode";
+
+// 1. Lógica Global de Autenticación para el Navbar
+const tokenCookie = Astro.cookies.get('token');
+let userRole = 'GUEST';
+let isLoggedIn = false;
+
+if (tokenCookie && tokenCookie.value) {
+  try {
+    const decoded : any = jwtDecode(tokenCookie.value);
+    userRole = decoded.role;
+    isLoggedIn = true;
+  } catch (error) {
+    // Si el token es inválido, no hacemos nada (se queda como GUEST)
+  }
 }
 
 const { title } = Astro.props;
 ---
 
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{title} - Portal Modular</title>
-    <style is:global>
-      /* Estilos globales que aplican a TODAS las páginas */
-      body {
-        font-family: system-ui, -apple-system, sans-serif;
-        background-color: #f3f4f6;
-        margin: 0;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        min-height: 100vh;
-      }
-      .card {
-        background: white;
-        padding: 2rem;
-        border-radius: 12px;
-        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
-        width: 100%;
-        max-width: 400px;
-      }
-      /* Utilidades comunes */
-      .hidden { display: none; }
-      .error-text { color: #dc2626; font-size: 0.875rem; margin-top: 0.5rem; }
-      .success-text { color: #16a34a; font-size: 0.875rem; margin-top: 0.5rem; }
-      button {
-        width: 100%;
-        padding: 0.75rem;
-        border-radius: 6px;
-        border: none;
-        cursor: pointer;
-        font-weight: 600;
-        transition: background 0.2s;
-      }
-      .role-protected {
-  display: none !important; /* Oculto por defecto */
-}
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{title}</title>
+    <style>
+        /* Estilos globales básicos */
+        body { font-family: system-ui, sans-serif; margin: 0; background: #f4f4f5; }
+        .btn-nav { text-decoration: none; color: #333; font-weight: bold; margin-left: 10px;}
+        .card { background: white; padding: 2rem; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .text-center { text-align: center; }
+        .btn-primary { background: #2563eb; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; }
+        .btn-secondary { background: #e5e7eb; color: #333; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; text-decoration: none;}
+        .btn-danger { background: #dc2626; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; }
     </style>
-  </head>
-  <body>
-    <slot />
-  </body>
+</head>
+<body>
+    <nav style="display:flex; justify-content:space-between; padding:1rem; background:white; border-bottom: 1px solid #eee;">
+        <div style="font-weight:bold; font-size: 1.2rem;">🚀 MiApp</div>
+        <div>
+            { !isLoggedIn ? (
+                 <a href="/login" class="btn-nav">Iniciar Sesión</a>
+                 <a href="/register" class="btn-nav">Registrarse</a>
+            ) : (
+                 <span style="margin-right:10px;">Hola, <strong style="color: #2563eb;">{userRole}</strong></span>
+                 <a href="/dashboard" class="btn-nav">Dashboard</a>
+                 <a href="/logout" class="btn-nav" style="color:red;">Salir</a>
+            )}
+        </div>
+    </nav>
+
+    <main style="padding: 2rem;">
+        <slot />
+    </main>
+</body>
 </html>

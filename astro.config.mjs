@@ -1,5 +1,10 @@
-// @ts-check
+// frontend/astro.config.mjs
 import { defineConfig } from 'astro/config';
+import node from '@astrojs/node'; // <--- Esto ya funcionará porque instalamos el paquete
 
-// https://astro.build/config
-export default defineConfig({});
+export default defineConfig({
+  output: 'server', // <--- Esto activa el modo SSR (Server Side Rendering)
+  adapter: node({
+    mode: 'standalone',
+  }),
+});

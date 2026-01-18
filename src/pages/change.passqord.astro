@@ -1,68 +1,20 @@
 ---
-// src/pages/change-password.astro
+// src/pages/change.passqord.astro
+import MainLayout from '../layouts/MainLayout.astro';
 ---
 
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <title>Cambiar Contraseña</title>
-    <style>
-        body { font-family: sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; background: #f4f4f4; }
-        form { background: white; padding: 2rem; border-radius: 8px; width: 300px; }
-        input { width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ddd; }
-        button { width: 100%; padding: 10px; background: #007bff; color: white; border: none; cursor: pointer; }
-        .back-btn { background: #6c757d; margin-top: 5px; }
-    </style>
-</head>
-<body>
-
-    <form id="passwordForm">
-        <h3>Cambiar Contraseña</h3>
+<MainLayout title="Cambiar Contraseña">
+    <div class="card">
+        <h3 class="text-center">Nueva Contraseña</h3>
         
-        <input type="password" name="oldPassword" placeholder="Contraseña Actual" required />
-        <input type="password" name="newPassword" placeholder="Nueva Contraseña" required />
+        <form id="passwordForm" class="auth-form">
+             <input type="password" id="pass1" placeholder="Nueva Contraseña" required minlength="6"/>
+             <input type="password" id="pass2" placeholder="Confirmar Nueva" required />
         
-        <button type="submit">Actualizar</button>
-        <button type="button" class="back-btn" onclick="window.location.href='/dashboard'">Volver al Dashboard</button>
-    </form>
+            <button type="submit" class="btn-primary">Actualizar</button>
+            <button type="button" class="btn-secondary" onclick="window.location.href='/'">Cancelar</button>
+        </form>
+    </div>
+</MainLayout>
 
-    <script>
-        const API_URL = import.meta.env.PUBLIC_API_URL || 'http://localhost:3000';
-        const form = document.getElementById('passwordForm');
-
-        form.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            
-            const token = localStorage.getItem('token'); 
-
-            if (!token) {
-                alert('No estás autenticado');
-                window.location.href = '/';
-                return;
-            }
-
-            const formData = new FormData(form);
-            const data = Object.fromEntries(formData);
-
-            try {
-                const response = await fetch(`${API_URL}/auth/change-password`, {
-                    headers: { 
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${token}`
-                    },
-                    body: JSON.stringify(data)
-                });
-
-                if (!response.ok) throw new Error('Error al cambiar la contraseña');
-
-                alert('Contraseña actualizada correctamente');
-                form.reset();
-                window.location.href = '/dashboard';
-
-            } catch (error) {
-                alert(error.message);
-            }
-        });
-    </script>
-</body>
-</html>
+<script src="../scripts/change-password.ts"></script>
