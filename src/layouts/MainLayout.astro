@@ -1,18 +1,39 @@
 ---
-import { jwtDecode } from "jwt-decode";
+// src/layouts/MainLayout.astro
 
-// 1. Lógica Global de Autenticación para el Navbar
+// Ya no usamos jwtDecode directamente para confiar en él
+// import { jwtDecode } from "jwt-decode"; 
+
 const tokenCookie = Astro.cookies.get('token');
 let userRole = 'GUEST';
 let isLoggedIn = false;
 
+// Si hay cookie, VERIFICAMOS su validez con el backend
 if (tokenCookie && tokenCookie.value) {
   try {
-    const decoded : any = jwtDecode(tokenCookie.value);
-    userRole = decoded.role;
-    isLoggedIn = true;
+    // Hacemos una petición interna al propio backend para ver el perfil real
+    const response = await fetch("http://localhost:3000/auth/profile", {
+      method: 'GET',
+      headers: {
+        // Le pasamos la cookie al backend tal cual
+        Cookie: `token=${tokenCookie.value}`
+      }
+    });
+
+    if (response.ok) {
+      const data = await response.json();
+      // data.datos_usuario viene de tu AuthController.getProfile
+      // Usamos el rol REAL de la base de datos
+      userRole = data.datos_usuario.role; 
+      isLoggedIn = true;
+    } else {
+      // Si el backend dice 401 (usuario borrado o token inválido)
+      // Borramos la cookie corrupta/vieja
+      Astro.cookies.delete('token', { path: '/' });
+    }
   } catch (error) {
-    // Si el token es inválido, no hacemos nada (se queda como GUEST)
+    // Error de red, asumimos guest
+    isLoggedIn = false;
   }
 }
 

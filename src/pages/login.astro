@@ -25,11 +25,12 @@ if (Astro.request.method === "POST") {
     } else {
       // 2. Login Exitoso: Guardamos la cookie
       Astro.cookies.set("token", result.token, {
-        path: "/",
-        httpOnly: false, // Ponlo en true si usas HTTPS en prod
-        secure: false,   // false para localhost
-        maxAge: 60 * 60 * 24 // 1 día
-      });
+  path: "/",
+  httpOnly: true,  // <--- CAMBIA ESTO A TRUE
+  secure: import.meta.env.PROD, // true en producción (HTTPS), false en local
+  sameSite: 'lax', // Protección contra CSRF
+  maxAge: 60 * 60 * 24 // 1 día
+});
 
       // 3. Redirigimos al inicio
       return Astro.redirect("/");
