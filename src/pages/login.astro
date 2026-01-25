@@ -1,77 +1,56 @@
 ---
 import MainLayout from '../layouts/MainLayout.astro';
+export const prerender = false;
 
 let errorMsg = null;
 
-// Si el usuario envía el formulario (POST)
 if (Astro.request.method === "POST") {
-  try {
-    const data = await Astro.request.formData();
-    const email = data.get("email");
-    const password = data.get("password");
+    try {
+        const data = await Astro.request.formData();
+        const email = data.get("email");
+        const password = data.get("password");
 
-    // 1. Llamada a tu Backend (NestJS)
-   const response = await fetch("http://localhost:3000/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password }),
-    });
+        const response = await fetch("http://localhost:3000/auth/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password }),
+        });
 
-    const result = await response.json();
+        const result = await response.json();
 
-    if (!response.ok) {
-      // Guardamos el error para mostrarlo en el HTML
-      errorMsg = result.message || "Credenciales incorrectas";
-    } else {
-      // 2. Login Exitoso: Guardamos la cookie
-      Astro.cookies.set("token", result.token, {
-  path: "/",
-  httpOnly: true,  // <--- CAMBIA ESTO A TRUE
-  secure: import.meta.env.PROD, // true en producción (HTTPS), false en local
-  sameSite: 'lax', // Protección contra CSRF
-  maxAge: 60 * 60 * 24 // 1 día
-});
-
-      // 3. Redirigimos al inicio
-      return Astro.redirect("/");
+        if (!response.ok) {
+            errorMsg = result.message || "Credenciales incorrectas";
+        } else {
+            // Guardamos cookie. httpOnly es vital para seguridad.
+            Astro.cookies.set("token", result.access_token, {
+                path: "/",
+                httpOnly: true,
+                sameSite: 'lax',
+                maxAge: 60 * 60 * 24 // 1 día
+            });
+            return Astro.redirect("/dashboard");
+        }
+    } catch (error) {
+        errorMsg = "Error de conexión con el servidor";
     }
-
-  } catch (error) {
-    errorMsg = "No se pudo conectar con el servidor backend";
-  }
 }
 ---
 
-<MainLayout title="Iniciar Sesión">
-  <div class="card" style="max-width: 400px; margin: 0 auto;">
-    <h2 class="text-center">Bienvenido 👋</h2>
-    
-    { errorMsg && (
-        <div style="background: #fee2e2; color: #991b1b; padding: 10px; border-radius: 5px; margin-bottom: 15px; text-align: center; border: 1px solid #f87171;">
-            ⚠️ {errorMsg}
-        </div>
-    )}
-
-    <form method="POST" style="margin-top: 1.5rem;">
-      <div style="margin-bottom: 1rem;">
-        <label style="display: block; font-size: 0.9rem; color: #666;">Email</label>
-        <input 
-          type="email" name="email" required 
-          placeholder="admin1@prueba.com"
-          style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 4px;"
-        />
-      </div>
-
-      <div style="margin-bottom: 1rem;">
-        <label style="display: block; font-size: 0.9rem; color: #666;">Contraseña</label>
-        <input 
-          type="password" name="password" required 
-          placeholder="••••••" 
-          style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 4px;"
-        />
-      </div>
-
-      <button type="submit" class="btn-primary" style="width: 100%;">Entrar</button>
-    </form>
-  </div>
+<MainLayout title="Login">
+    <div class="auth-container card">
+        <h2 class="text-center">Iniciar Sesión</h2>
+        {errorMsg && <div class="error-msg">{errorMsg}</div>}
+        
+        <form method="POST">
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" name="email" class="form-input" required />
+            </div>
+            <div class="form-group">
+                <label>Contraseña</label>
+                <input type="password" name="password" class="form-input" required />
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Ingresar</button>
+        </form>
+    </div>
 </MainLayout>

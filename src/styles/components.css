@@ -1,0 +1,50 @@
+/* Tarjetas */
+.card {
+    background: var(--card-bg);
+    padding: 2rem;
+    border-radius: 12px;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+/* Botones */
+.btn {
+    display: inline-block;
+    padding: 0.75rem 1.5rem;
+    border-radius: 6px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    border: none;
+    transition: background 0.2s;
+    text-align: center;
+}
+
+.btn-primary { background: var(--primary); color: white; }
+.btn-primary:hover { background: var(--primary-hover); }
+
+.btn-secondary { background: white; color: var(--text-color); border: 1px solid #e5e7eb; }
+.btn-secondary:hover { background: #f9fafb; }
+
+.btn-danger { background: var(--danger); color: white; }
+.btn-danger:hover { background: var(--danger-hover); }
+
+.btn-block { width: 100%; box-sizing: border-box; }
+
+/* Formularios */
+.form-group { margin-bottom: 1rem; }
+.form-input {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    box-sizing: border-box;
+}
+
+/* Utilidades */
+.text-center { text-align: center; }
+.hidden { display: none !important; }
+.error-msg { 
+    background: #fee2e2; color: #991b1b; 
+    padding: 0.75rem; border-radius: 6px; 
+    margin-bottom: 1rem; text-align: center;
+}

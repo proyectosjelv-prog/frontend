@@ -1,3 +1,4 @@
+// src/scripts/register.ts
 const form = document.getElementById('registerForm') as HTMLFormElement | null;
 const errorDiv = document.getElementById('errorMessage');
 const pass1 = document.getElementById('pass1') as HTMLInputElement | null;
@@ -18,6 +19,13 @@ if (form && pass1 && pass2 && errorDiv) {
 
         const formData = new FormData(form);
         const data = Object.fromEntries(formData);
+
+        console.log("Intentando conectar a:", `${API_URL}/auth/register`);
+        console.log("Datos a enviar:", {
+        username: data.username,
+        email: data.email,
+        password: data.password 
+        });
 
         try {
             const response = await fetch(`${API_URL}/auth/register`, {

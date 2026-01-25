@@ -1,38 +1,32 @@
 ---
 // src/layouts/MainLayout.astro
+import '../styles/main.css'; // Importación única de CSS
 
-// Ya no usamos jwtDecode directamente para confiar en él
-// import { jwtDecode } from "jwt-decode"; 
-
+// LÓGICA DE SERVIDOR (SSR)
 const tokenCookie = Astro.cookies.get('token');
-let userRole = 'GUEST';
+let user = null;
 let isLoggedIn = false;
 
-// Si hay cookie, VERIFICAMOS su validez con el backend
 if (tokenCookie && tokenCookie.value) {
   try {
-    // Hacemos una petición interna al propio backend para ver el perfil real
+    // Validamos la sesión directamente contra el backend
+    // Esto asegura que si el rol cambió o el usuario se borró, lo sepamos YA.
     const response = await fetch("http://localhost:3000/auth/profile", {
       method: 'GET',
-      headers: {
-        // Le pasamos la cookie al backend tal cual
-        Cookie: `token=${tokenCookie.value}`
-      }
+      headers: { Cookie: `token=${tokenCookie.value}` }
     });
 
     if (response.ok) {
       const data = await response.json();
-      // data.datos_usuario viene de tu AuthController.getProfile
-      // Usamos el rol REAL de la base de datos
-      userRole = data.datos_usuario.role; 
+      user = data.user; // Este usuario viene fresco de la DB
       isLoggedIn = true;
     } else {
-      // Si el backend dice 401 (usuario borrado o token inválido)
-      // Borramos la cookie corrupta/vieja
+      // El backend rechazó el token (Expirado o Usuario Borrado)
+      // Borramos la cookie inmediatamente para evitar loops
       Astro.cookies.delete('token', { path: '/' });
     }
   } catch (error) {
-    // Error de red, asumimos guest
+    console.error("Backend no disponible");
     isLoggedIn = false;
   }
 }
@@ -46,33 +40,25 @@ const { title } = Astro.props;
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{title}</title>
-    <style>
-        /* Estilos globales básicos */
-        body { font-family: system-ui, sans-serif; margin: 0; background: #f4f4f5; }
-        .btn-nav { text-decoration: none; color: #333; font-weight: bold; margin-left: 10px;}
-        .card { background: white; padding: 2rem; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
-        .text-center { text-align: center; }
-        .btn-primary { background: #2563eb; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; }
-        .btn-secondary { background: #e5e7eb; color: #333; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; text-decoration: none;}
-        .btn-danger { background: #dc2626; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; }
-    </style>
 </head>
 <body>
-    <nav style="display:flex; justify-content:space-between; padding:1rem; background:white; border-bottom: 1px solid #eee;">
-        <div style="font-weight:bold; font-size: 1.2rem;">🚀 MiApp</div>
-        <div>
+    <nav class="navbar">
+        <a href="/" class="nav-brand">🚀 Portal Modular</a>
+        <div class="nav-links">
             { !isLoggedIn ? (
-                 <a href="/login" class="btn-nav">Iniciar Sesión</a>
-                 <a href="/register" class="btn-nav">Registrarse</a>
+                 <a href="/login" class="btn btn-secondary">Entrar</a>
+                 <a href="/register" class="btn btn-primary">Registro</a>
             ) : (
-                 <span style="margin-right:10px;">Hola, <strong style="color: #2563eb;">{userRole}</strong></span>
-                 <a href="/dashboard" class="btn-nav">Dashboard</a>
-                 <a href="/logout" class="btn-nav" style="color:red;">Salir</a>
+                 <span>Hola, <strong>{user?.username}</strong> ({user?.role})</span>
+                 <a href="/dashboard" class="btn btn-secondary">Dashboard</a>
+                 <form action="/scripts/logout" method="POST" style="margin:0;">
+                    <button type="submit" class="btn btn-danger">Salir</button>
+                 </form>
             )}
         </div>
     </nav>
 
-    <main style="padding: 2rem;">
+    <main class="container">
         <slot />
     </main>
 </body>

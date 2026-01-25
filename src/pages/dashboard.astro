@@ -1,61 +1,62 @@
 ---
-export const prerender = false;
 import MainLayout from '../layouts/MainLayout.astro';
-import { jwtDecode } from "jwt-decode";
+export const prerender = false;
 
+// 1. OBTENCIÓN DE COOKIE
 const tokenCookie = Astro.cookies.get('token');
 
-// 1. Protección SSR: Si no hay token, fuera.
-if (!tokenCookie || !tokenCookie.value) {
-    return Astro.redirect('/login');
-}
+// Si no hay token, redirigir al login inmediatamente
+if (!tokenCookie) return Astro.redirect('/login');
 
-let userData : any = {};
-let isAdmin = false;
+let user = null;
 
+// 2. LÓGICA DE SERVIDOR (Igual que tu antiguo Dashboard, que sí funciona)
 try {
-    userData = jwtDecode(tokenCookie.value);
-    isAdmin = ['ADMIN', 'SUPER_ADMIN'].includes(userData.role);
+    // Usamos 127.0.0.1 para asegurar conexión directa IPv4
+    const res = await fetch("http://127.0.0.1:3000/auth/profile", {
+        headers: { Cookie: `token=${tokenCookie.value}` }
+    });
+
+    if (!res.ok) {
+        // Si el token es inválido o expiró, lo borramos y mandamos al login
+        Astro.cookies.delete('token', { path: '/' });
+        return Astro.redirect('/login');
+    }
+
+    const data = await res.json();
+    user = data.user; // Obtenemos el usuario real
+
 } catch (e) {
+    // Error de conexión (Backend apagado, etc)
+    console.error("Error conectando al backend:", e);
     return Astro.redirect('/login');
 }
+
+// Validamos si es admin para mostrar la sección roja
+const isAdmin = ['ADMIN', 'SUPER_ADMIN'].includes(user.role);
 ---
 
 <MainLayout title="Panel de Control">
-  <div class="card" style="max-width: 800px; margin: 0 auto;">
-    <header style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
-      <div>
-        <h1 style="margin:0;">Hola, <span style="color: #2563eb;">{userData.email}</span></h1>
-        <p style="color: #666; margin:0;">Bienvenido a tu panel.</p>
-      </div>
-      <span style="background: #eee; padding: 5px 10px; border-radius: 20px; font-weight: bold;">
-        {userData.role}
-      </span>
-    </header>
-
-    <div style="display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
-        <div style="background: #f8fafc; padding: 1rem; border-radius: 8px;">
-            <label style="font-size: 0.8rem; color: #888;">ID USUARIO</label>
-            <p style="margin:0; font-family: monospace;">{userData.id || userData.sub}</p>
-        </div>
-    </div>
-
-    { isAdmin && (
-        <div style="margin-top: 2rem; padding: 1.5rem; border: 2px dashed #ef4444; background: #fef2f2; border-radius: 8px;">
-            <h3 style="color: #991b1b; margin-top: 0;">⚠️ Zona Peligrosa (Admin)</h3>
-            <p>Aquí iría la lógica para eliminar usuarios usando Scripts de Cliente.</p>
-            <div style="display: flex; gap: 10px;">
-                <input type="number" id="delete-id" placeholder="ID Usuario" style="padding: 5px;" />
-                <button id="btn-delete" class="btn-danger">Eliminar</button>
+    <h1>Panel de Control</h1>
+    
+    <div class="dashboard-grid">
+        <div class="card">
+            <h3>👤 Mis Datos</h3>
+            <p><strong>Usuario:</strong> {user.username}</p>
+            <p><strong>Email:</strong> {user.email}</p>
+            <p><strong>Rol:</strong> <span style="background:#ddd; padding:2px 6px; border-radius:4px;">{user.role}</span></p>
+            
+            <div style="margin-top:1rem;">
+                <a href="/update-password" class="btn btn-secondary btn-block">Cambiar Contraseña</a>
             </div>
-            <p id="delete-msg"></p>
         </div>
-    )}
 
-    <div style="margin-top: 2rem; border-top: 1px solid #eee; padding-top: 1rem;">
-        <a href="/change-password" class="btn-secondary">Cambiar Contraseña</a>
+        {isAdmin && (
+            <div class="card" style="border-left: 5px solid var(--danger);">
+                <h3>🛡️ Administración</h3>
+                <p>Gestión de usuarios y sistema.</p>
+                <a href="/admin/users" class="btn btn-danger btn-block">Gestionar Usuarios</a>
+            </div>
+        )}
     </div>
-  </div>
 </MainLayout>
-
-<script src="../scripts/dashboard-logic.ts"></script>

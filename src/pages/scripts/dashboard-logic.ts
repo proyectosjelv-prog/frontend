@@ -1,5 +1,5 @@
 // src/scripts/dashboard-logic.ts
-import type { ProfileResponse } from '../interfaces/auth.types';
+import type { ProfileResponse } from '../../interfaces/auth.types';
 
 // Referencias al DOM
 const emailDisplay = document.getElementById('email-display');

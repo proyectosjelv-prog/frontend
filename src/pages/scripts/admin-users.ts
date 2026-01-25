@@ -1,5 +1,5 @@
 // src/scripts/admin-users.ts
-import type { User } from '../interfaces/auth.types';
+import type { User } from '../../interfaces/auth.types';
 
 // 1. Declaramos los tipos globales para window
 declare global {

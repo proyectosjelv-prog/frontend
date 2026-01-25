@@ -1,0 +1,64 @@
+---
+import MainLayout from '../../layouts/MainLayout.astro';
+
+const tokenCookie = Astro.cookies.get('token');
+if(!tokenCookie) return Astro.redirect('/login');
+
+let users = [];
+let error = null;
+
+try {
+    // 1. Astro (Servidor) pide la lista al Backend (Servidor)
+    // Astro actúa como proxy, pasando la cookie.
+    const res = await fetch("http://localhost:3000/auth/users", {
+        headers: { Cookie: `token=${tokenCookie.value}` }
+    });
+    
+    if(res.ok) {
+        users = await res.json();
+    } else {
+        error = "No autorizado o error de conexión";
+    }
+} catch(e) {
+    error = "Error conectando al backend";
+}
+---
+
+<MainLayout title="Admin Usuarios">
+    <div class="container">
+        <h2>Gestión de Usuarios</h2>
+        {error && <div class="error-msg">{error}</div>}
+
+        <div class="card">
+            <table style="width: 100%; text-align: left;">
+                <thead>
+                    <tr><th>ID</th><th>Email</th><th>Rol</th><th>Acciones</th></tr>
+                </thead>
+                <tbody>
+                    {users.map((u: any) => (
+                        <tr>
+                            <td>{u.id}</td>
+                            <td>{u.email}</td>
+                            <td>
+                                <form method="POST" action="/scripts/change-role" style="display:inline;">
+                                    <input type="hidden" name="userId" value={u.id} />
+                                    <select name="role" onchange="this.form.submit()" style="padding:5px;">
+                                        <option value="USER" selected={u.role === 'USER'}>USER</option>
+                                        <option value="ADMIN" selected={u.role === 'ADMIN'}>ADMIN</option>
+                                        <option value="SUPER_ADMIN" selected={u.role === 'SUPER_ADMIN'}>SUPER</option>
+                                    </select>
+                                </form>
+                            </td>
+                            <td>
+                                <form method="POST" action="/scripts/delete-user" onsubmit="return confirm('¿Eliminar?');">
+                                    <input type="hidden" name="userId" value={u.id} />
+                                    <button class="btn btn-danger" style="padding: 5px 10px; font-size: 0.8rem;">X</button>
+                                </form>
+                            </td>
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</MainLayout>
