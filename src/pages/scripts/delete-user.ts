@@ -1,3 +1,4 @@
+// src/pages/scripts/change-role.ts
 import type { APIRoute } from 'astro';
 
 export const POST: APIRoute = async ({ request, cookies, redirect }) => {
