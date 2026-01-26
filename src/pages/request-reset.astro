@@ -1,0 +1,56 @@
+---
+import MainLayout from '../layouts/MainLayout.astro';
+---
+
+<MainLayout title="Recuperar Contraseña">
+    <div class="card" style="max-width: 400px; margin: 4rem auto;">
+        <h2 class="text-center">Recuperar Acceso</h2>
+        <p class="text-center" style="color: #666; font-size: 0.9rem; margin-bottom: 1.5rem;">
+            Ingresa tu correo y te enviaremos un enlace temporal.
+        </p>
+
+        <form id="resetForm" class="auth-form">
+            <div class="form-group">
+                <input type="email" id="email" class="form-input" placeholder="Tu correo electrónico" required />
+            </div>
+            
+            <button type="submit" class="btn btn-primary btn-block">Enviar Enlace</button>
+            <div class="text-center mt-3">
+                <a href="/login" class="link">Volver al Login</a>
+            </div>
+        </form>
+    </div>
+</MainLayout>
+
+<script>
+    import { apiFetch } from '../lib/api'; // Usamos tu helper
+
+    const form = document.getElementById('resetForm');
+    if (form) {
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const emailInput = document.getElementById('email') as HTMLInputElement;
+            const btn = form.querySelector('button');
+            
+            if(btn) btn.disabled = true; // Evitar doble clic
+
+            try {
+                // Endpoint público del backend
+                const res = await apiFetch('/auth/request-password-reset', {
+                    method: 'POST',
+                    body: JSON.stringify({ email: emailInput.value })
+                });
+
+                // Por seguridad, el backend siempre responde OK aunque el correo no exista
+                alert("Si el correo existe, recibirás un enlace en breve (Revisa la consola del Backend).");
+                window.location.href = '/login';
+
+            } catch (error) {
+                console.error(error);
+                alert("Hubo un error al conectar con el servidor.");
+            } finally {
+                if(btn) btn.disabled = false;
+            }
+        });
+    }
+</script>

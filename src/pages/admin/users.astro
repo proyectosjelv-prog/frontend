@@ -23,11 +23,27 @@ try {
 } catch(e) {
     error = "Error conectando al backend";
 }
+
+// Recuperamos el estado actual para mostrar el switch correctamente al cargar
+const configRes = await fetch("http://localhost:3000/auth/registration-status");
+const configData = await configRes.json();
+const isRegistrationEnabled = configData.enabled;
 ---
 
 <MainLayout title="Admin Usuarios">
     <div class="container">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 2rem;">
         <h2>Gestión de Usuarios</h2>
+        <div class="config-card" style="background: white; padding: 10px 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); display: flex; align-items: center; gap: 10px;">
+                <span style="font-weight: bold; font-size: 0.9rem;">Registro de Usuarios:</span>
+                <label class="switch">
+                    <input type="checkbox" id="reg-toggle" checked={isRegistrationEnabled}>
+                    <span class="slider round"></span>
+                </label>
+                <span id="status-label" style="font-size: 0.8rem; color: #666;">
+                    {isRegistrationEnabled ? 'ABIERTO' : 'CERRADO'}
+                </span>
+            </div>
         {error && <div class="error-msg">{error}</div>}
 
         <div class="card">
@@ -61,5 +77,8 @@ try {
                 </tbody>
             </table>
         </div>
+        </div>
     </div>
 </MainLayout>
+
+<script src="../scripts/user.ts"></script>

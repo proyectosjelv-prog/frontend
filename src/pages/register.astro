@@ -1,28 +1,45 @@
 ---
 // src/pages/register.astro
 import MainLayout from '../layouts/MainLayout.astro';
+// Consultamos estado (SSR)
+let isEnabled = true;
+try {
+    const res = await fetch("http://localhost:3000/auth/registration-status");
+    if(res.ok) {
+        const data = await res.json();
+        isEnabled = data.enabled;
+    }
+} catch(e) {}
 ---
 
 <MainLayout title="Crear Cuenta">
     <div class="card">
         <h2 class="text-center">Registro</h2>
         
-        <form id="registerForm" class="auth-form">
-            <div id="errorMessage" class="error-text"></div>
-
-            <input type="text" name="username" placeholder="Usuario" required />
-            <input type="email" name="email" placeholder="Email" required />
-            
-            <input type="password" id="pass1" name="password" placeholder="Contraseña (Mín 6)" required minlength="6"/>
-            <input type="password" id="pass2" placeholder="Confirmar Contraseña" required />
-            
-            <button type="submit" class="btn-primary">Registrarse</button>
-
-            <div class="text-center mt-4">
-                <a href="/" class="link">Volver al Login</a>
+        {isEnabled ? (
+            /* SI ESTÁ HABILITADO: MUESTRA EL FORMULARIO */
+            <form id="registerForm" class="auth-form">
+                <input type="text" name="username" placeholder="Usuario" required />
+                <input type="email" name="email" placeholder="Email" required />
+                <input type="password" id="pass1" name="password" placeholder="Contraseña" required />
+                <input type="password" id="pass2" placeholder="Confirmar" required />
+                
+                <button type="submit" class="btn-primary">Registrarse</button>
+            </form>
+        ) : (
+            /* SI ESTÁ DESHABILITADO: MUESTRA MENSAJE */
+            <div style="text-align: center; padding: 2rem; color: #666;">
+                <p style="font-size: 3rem;">🚫</p>
+                <h3>Registro Cerrado</h3>
+                <p>El administrador ha cerrado temporalmente el registro de nuevos usuarios.</p>
+                <a href="/" class="btn btn-secondary" style="margin-top: 1rem;">Volver al Inicio</a>
             </div>
-        </form>
+        )}
+        
+        <div class="text-center mt-4">
+            <a href="/login" class="link">¿Ya tienes cuenta? Ingresa aquí</a>
+        </div>
     </div>
 </MainLayout>
 
-<script src="./scripts/register.ts"></script>
+{isEnabled && <script src="./scripts/register.ts"></script>}
