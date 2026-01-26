@@ -1,7 +1,8 @@
 // src/scripts/dashboard-logic.ts
+import { apiFetch } from '../../lib/api'; // Asegúrate que la ruta sea correcta
 import type { ProfileResponse } from '../../interfaces/auth.types';
 
-// Referencias al DOM
+// Referencias al DOM (Igual que antes)
 const emailDisplay = document.getElementById('email-display');
 const idDisplay = document.getElementById('id-display');
 const roleBadge = document.getElementById('role-badge');
@@ -15,24 +16,22 @@ const loadingDiv = document.getElementById('loading');
 const logoutBtn = document.getElementById('btn-logout');
 const appsContainer = document.getElementById('apps-container');
 
-// URL dinámica desde el .env
+// URL dinámica (apiFetch ya usa esto internamente, pero lo dejamos por si acaso)
 const API_URL = import.meta.env.PUBLIC_API_URL;
 
-// Definición de Menús según roles
+// Definición de Menús (Igual que antes)
 const APP_MENU = [
   {
     title: 'Portal General',
     url: '/welcome',
     icon: '🏠',
-    // Todos entran
     allowedRoles: ['USER', 'CHICKEN', 'TEAM', 'ADMIN', 'SUPER_ADMIN'],
     style: 'background: #3b82f6; color: white;'
   },
   {
     title: 'Zona de Equipo',
     url: '/team-tools',
-    icon: '🐣', // Icono de pollo para el rol Chicken/Team
-    // Solo nivel 2 o superior
+    icon: '🐣',
     allowedRoles: ['CHICKEN', 'TEAM', 'ADMIN', 'SUPER_ADMIN'],
     style: 'background: #f59e0b; color: white;'
   },
@@ -47,29 +46,21 @@ const APP_MENU = [
     title: 'Configuración Global',
     url: '/settings',
     icon: '⚙️',
-    // Solo Jefes
     allowedRoles: ['ADMIN', 'SUPER_ADMIN'],
     style: 'background: #6366f1; color: white;'
   }
 ];
 
-const token = localStorage.getItem('jwt_token');
+// --- CAMBIO PRINCIPAL: Ya no buscamos token en localStorage ---
+// Ejecutamos la carga directamente. Si no hay cookies, apiFetch fallará y redirigirá.
+loadProfile();
 
-if (!token) {
-  window.location.href = '/';
-} else {
-  loadProfile();
-}
-
-// Función para ocultar/mostrar elementos HTML según lista de roles
+// Función visual (Igual que antes)
 function applyRolePermissions(userRole: string) {
   const protectedElements = document.querySelectorAll('.role-protected');
-
   protectedElements.forEach((element) => {
     const el = element as HTMLElement;
     const allowedRoles = el.dataset.allowed?.split(',') || [];
-
-    // Si el rol del usuario está en la lista permitida, se muestra
     if (allowedRoles.includes(userRole)) {
       el.style.display = ''; 
       el.style.removeProperty('display');
@@ -80,14 +71,12 @@ function applyRolePermissions(userRole: string) {
 
 async function loadProfile() {
   try {
-    const response = await fetch(`${API_URL}/auth/profile`, {
-      method: 'GET',
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    // --- CAMBIO: Usamos apiFetch y SIN headers de Authorization ---
+    const response = await apiFetch('/auth/profile', { method: 'GET' });
 
     if (response.ok) {
       const data = (await response.json()) as ProfileResponse;
-      const user = data.datos_usuario;
+      const user = data.user || (data as any).datos_usuario; // Ajuste por si cambia el nombre en backend
 
       // Mostrar contenido
       if (loadingDiv) loadingDiv.style.display = 'none';
@@ -103,26 +92,29 @@ async function loadProfile() {
       applyRolePermissions(user.role);
       renderMenu(user.role);
 
-      // Mostrar zona de peligro solo a ADMIN y SUPER_ADMIN
       if ((user.role === 'ADMIN' || user.role === 'SUPER_ADMIN') && adminSection) {
         adminSection.classList.remove('hidden');
       }
 
     } else {
-      throw new Error('Token expirado');
+      throw new Error('Sesión inválida');
     }
   } catch (error) {
     console.error("Error de sesión:", error);
-    localStorage.removeItem('jwt_token');
-    window.location.href = '/';
+    // Si falla, apiFetch ya suele redirigir, pero por seguridad:
+    window.location.href = '/login';
   }
 }
 
-// LOGOUT
+// --- CAMBIO: LOGOUT ---
 if (logoutBtn) {
-  logoutBtn.addEventListener('click', () => {
-    localStorage.removeItem('jwt_token');
-    window.location.href = '/';
+  logoutBtn.addEventListener('click', async () => {
+    try {
+        // Avisamos al backend para borrar cookies
+        await apiFetch('/auth/logout', { method: 'POST' });
+    } catch(e) { console.error(e); }
+    // Redirigimos siempre
+    window.location.href = '/login';
   });
 }
 
@@ -131,13 +123,12 @@ if (deleteBtn && deleteInput) {
   deleteBtn.addEventListener('click', async () => {
     const idToDelete = deleteInput.value;
     if (!idToDelete) return;
-
     if (!confirm(`¿Estás SEGURO de eliminar al ID ${idToDelete}?`)) return;
 
     try {
-      const response = await fetch(`${API_URL}/auth/delete/${idToDelete}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` }
+      // --- CAMBIO: apiFetch sin headers ---
+      const response = await apiFetch(`/auth/delete/${idToDelete}`, {
+        method: 'DELETE'
       });
 
       const result = await response.json();
@@ -162,11 +153,9 @@ if (deleteBtn && deleteInput) {
 function renderMenu(userRole: string) {
   if (!appsContainer) return;
   appsContainer.innerHTML = '';
-
   const linksPermitidos = APP_MENU.filter(link => 
     link.allowedRoles.includes(userRole)
   );
-
   linksPermitidos.forEach(link => {
     const btn = document.createElement('a');
     btn.href = link.url;

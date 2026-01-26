@@ -1,33 +1,35 @@
 ---
 // src/layouts/MainLayout.astro
-import '../styles/main.css'; // Importación única de CSS
+import '../styles/main.css';
 
 // LÓGICA DE SERVIDOR (SSR)
-const tokenCookie = Astro.cookies.get('token');
+// Astro captura la cookie que viene del navegador
+const cookieStr = Astro.request.headers.get('cookie'); 
+
 let user = null;
 let isLoggedIn = false;
 
-if (tokenCookie && tokenCookie.value) {
+if (cookieStr) {
   try {
-    // Validamos la sesión directamente contra el backend
-    // Esto asegura que si el rol cambió o el usuario se borró, lo sepamos YA.
+    // Astro hace de proxy: toma la cookie del navegador y se la pasa a NestJS
     const response = await fetch("http://localhost:3000/auth/profile", {
       method: 'GET',
-      headers: { Cookie: `token=${tokenCookie.value}` }
+      headers: { 
+          // IMPORTANTE: Pasamos la cadena de cookies completa
+          Cookie: cookieStr 
+      }
     });
 
     if (response.ok) {
       const data = await response.json();
-      user = data.user; // Este usuario viene fresco de la DB
+      user = data.user;
       isLoggedIn = true;
     } else {
-      // El backend rechazó el token (Expirado o Usuario Borrado)
-      // Borramos la cookie inmediatamente para evitar loops
-      Astro.cookies.delete('token', { path: '/' });
+      // Si falla, no hacemos nada (el usuario verá el botón de Login)
+      // Opcional: borrar cookie si quieres ser estricto
     }
   } catch (error) {
     console.error("Backend no disponible");
-    isLoggedIn = false;
   }
 }
 

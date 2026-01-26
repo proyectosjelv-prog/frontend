@@ -1,4 +1,5 @@
 // src/scripts/admin-users.ts
+import { apiFetch } from '../../lib/api'; // <--- IMPORTANTE
 import type { User } from '../../interfaces/auth.types';
 
 // 1. Declaramos los tipos globales para window
@@ -9,23 +10,17 @@ declare global {
     }
 }
 
-const API_URL = import.meta.env.PUBLIC_API_URL;
 const tableBody = document.getElementById('table-body');
 
 // 2. Función para cargar usuarios
 async function fetchUsers() {
     if (!tableBody) return;
-    const token = localStorage.getItem('jwt_token'); 
-
-    if (!token) {
-        tableBody.innerHTML = `<tr><td colspan="5" style="color:red; text-align:center;">No hay token de sesión</td></tr>`;
-        return;
-    }
+    
+    // YA NO BUSCAMOS TOKEN EN LOCALSTORAGE
 
     try {
-        const res = await fetch(`${API_URL}/auth/users`, {
-            headers: { Authorization: `Bearer ${token}` }
-        });
+        // --- CAMBIO: Usamos apiFetch sin headers ---
+        const res = await apiFetch('/auth/users');
         
         if(!res.ok) throw new Error("No autorizado o error de conexión");
         
@@ -38,7 +33,7 @@ async function fetchUsers() {
     }
 }
 
-// 3. Renderizar Tabla
+// 3. Renderizar Tabla (Igual que antes)
 function renderTable(users: User[]) {
     if (!tableBody) return;
     tableBody.innerHTML = '';
@@ -47,7 +42,6 @@ function renderTable(users: User[]) {
         const row = document.createElement('tr');
         row.style.borderBottom = '1px solid #eee';
         
-        // Nota: Usamos window.updateRole porque el HTML se inyecta como texto
         row.innerHTML = `
             <td style="padding:10px;">${user.id}</td>
             <td style="padding:10px; font-weight:bold;">${user.username}</td>
@@ -71,19 +65,15 @@ function renderTable(users: User[]) {
 
 // 4. Asignar funciones globales
 window.updateRole = async (id: number, newRole: string) => {
-    const token = localStorage.getItem('jwt_token');
     if(!confirm(`¿Cambiar rol de usuario ${id} a ${newRole}?`)) {
         fetchUsers(); // Revertir visualmente
         return;
     }
     
     try {
-        const res = await fetch(`${API_URL}/auth/change-role/${id}`, {
+        // --- CAMBIO: apiFetch sin Authorization ---
+        const res = await apiFetch(`/auth/change-role/${id}`, {
             method: 'PATCH',
-            headers: { 
-                'Content-Type': 'application/json',
-                Authorization: `Bearer ${token}` 
-            },
             body: JSON.stringify({ role: newRole })
         });
         
@@ -94,12 +84,11 @@ window.updateRole = async (id: number, newRole: string) => {
 };
 
 window.deleteUser = async (id: number) => {
-    const token = localStorage.getItem('jwt_token');
     if(!confirm("¿Eliminar usuario permanentemente?")) return;
     try {
-        const res = await fetch(`${API_URL}/auth/delete/${id}`, {
-            method: 'DELETE',
-            headers: { Authorization: `Bearer ${token}` }
+        // --- CAMBIO: apiFetch sin Authorization ---
+        const res = await apiFetch(`/auth/delete/${id}`, {
+            method: 'DELETE'
         });
         if(res.ok) {
             alert("Usuario eliminado");

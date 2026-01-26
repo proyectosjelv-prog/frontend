@@ -14,5 +14,5 @@ export interface LoginResponse {
 
 export interface ProfileResponse {
   mensaje: string;
-  datos_usuario: User;
+  user: User;
 }
