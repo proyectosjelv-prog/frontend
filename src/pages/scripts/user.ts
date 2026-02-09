@@ -1,3 +1,4 @@
+// src/pages/scripts/user.ts
 import { apiFetch } from '../../lib/api';
 
     const toggle = document.getElementById('reg-toggle') as HTMLInputElement;

@@ -1,4 +1,4 @@
-// src/scripts/change-password.ts
+// src/pages/scripts/change-password.ts
 const form = document.getElementById('passwordForm') as HTMLFormElement | null;
 const API_URL = import.meta.env.PUBLIC_API_URL;
 const pass1 = document.getElementById('pass1') as HTMLInputElement | null;

@@ -1,44 +1,31 @@
 ---
 // src/pages/dashboard.astro
 import MainLayout from '../layouts/MainLayout.astro';
+import { getSessionUser } from '../lib/session';
+import { hasPermission, UserRole } from '../utils/auth';
+
 export const prerender = false;
 
-// 1. OBTENCIÓN DE COOKIE
-const tokenCookie = Astro.cookies.get('token');
+// 1. Verificación de Identidad (Authentication)
+const user = await getSessionUser(Astro);
+if (!user) return Astro.redirect('/login');
 
-// Si no hay token, redirigir al login inmediatamente
-if (!tokenCookie) return Astro.redirect('/login');
-
-let user = null;
-
-// 2. LÓGICA DE SERVIDOR (Igual que tu antiguo Dashboard, que sí funciona)
-try {
-    // Usamos 127.0.0.1 para asegurar conexión directa IPv4
-    const res = await fetch("http://127.0.0.1:3000/auth/profile", {
-        headers: { Cookie: `token=${tokenCookie.value}` }
-    });
-
-    if (!res.ok) {
-        // Si el token es inválido o expiró, lo borramos y mandamos al login
-        Astro.cookies.delete('token', { path: '/' });
-        return Astro.redirect('/login');
-    }
-
-    const data = await res.json();
-    user = data.user; // Obtenemos el usuario real
-
-} catch (e) {
-    // Error de conexión (Backend apagado, etc)
-    console.error("Error conectando al backend:", e);
-    return Astro.redirect('/login');
-}
-
-// Validamos si es admin para mostrar la sección roja
-const isAdmin = ['ADMIN', 'SUPER_ADMIN'].includes(user.role);
+// 2. Verificación de Permisos (Authorization)
+const canViewSales = hasPermission(user.role, UserRole.TEAM);
+const canManageSystem = hasPermission(user.role, UserRole.ADMIN);
+const isSuperAdminOnly = hasPermission(user.role, UserRole.SUPER_ADMIN, true);
 ---
 
 <MainLayout title="Panel de Control">
     <h1>Panel de Control</h1>
+    
+    {isSuperAdminOnly && (
+        <div class="card" style="background-color: #fee2e2; margin-bottom: 1rem;">
+            <h3>☠️ Zona de Peligro</h3>
+            <p>Solo el Super Admin ve esto.</p>
+            <button class="btn btn-danger">PURGAR SISTEMA</button>
+        </div>
+    )}
     
     <div class="dashboard-grid">
         <div class="card">
@@ -52,7 +39,15 @@ const isAdmin = ['ADMIN', 'SUPER_ADMIN'].includes(user.role);
             </div>
         </div>
 
-        {isAdmin && (
+        {canViewSales && (
+            <div class="card">
+                <h3>💰 Panel de Ventas</h3>
+                <p>Métricas y facturación.</p>
+                <a href="/sales" class="btn btn-secondary btn-block">Ver Ventas</a>
+            </div>
+        )}
+
+        {canManageSystem && (
             <div class="card" style="border-left: 5px solid var(--danger);">
                 <h3>🛡️ Administración</h3>
                 <p>Gestión de usuarios y sistema.</p>

@@ -1,40 +1,65 @@
 ---
 // src/pages/admin/users.astro
 import MainLayout from '../../layouts/MainLayout.astro';
+import { getSessionUser } from '../../lib/session';
+import { hasPermission, UserRole, ROLE_HIERARCHY } from '../../utils/auth'; // <--- IMPORTANTE: ROLE_HIERARCHY
 
-const tokenCookie = Astro.cookies.get('token');
-if(!tokenCookie) return Astro.redirect('/login');
+export const prerender = false;
 
+// 1. VERIFICACIÓN DE IDENTIDAD
+const user = await getSessionUser(Astro);
+if (!user) return Astro.redirect('/login');
+
+// 2. VERIFICACIÓN DE SEGURIDAD BÁSICA
+if (!hasPermission(user.role, UserRole.ADMIN)) {
+    return Astro.redirect('/dashboard'); 
+}
+
+// --- NUEVA LÓGICA DE JERARQUÍA ---
+// A. Obtenemos mi nivel de poder
+const myLevel = ROLE_HIERARCHY[user.role] || 0;
+
+// B. Calculamos qué roles puedo asignar (Solo los que sean MENORES a mi nivel)
+const assignableRoles = Object.values(UserRole).filter(role => {
+    const roleLevel = ROLE_HIERARCHY[role] || 0;
+    return roleLevel < myLevel;
+});
+// ----------------------------------
+
+// 3. CARGA DE DATOS (Lista de Usuarios)
 let users = [];
 let error = null;
+const tokenCookie = Astro.cookies.get('token'); 
 
 try {
-    // 1. Astro (Servidor) pide la lista al Backend (Servidor)
-    // Astro actúa como proxy, pasando la cookie.
     const res = await fetch("http://localhost:3000/auth/users", {
-        headers: { Cookie: `token=${tokenCookie.value}` }
+        headers: { Cookie: `token=${tokenCookie?.value || ''}` }
     });
     
     if(res.ok) {
         users = await res.json();
     } else {
-        error = "No autorizado o error de conexión";
+        error = "No autorizado para ver la lista";
     }
 } catch(e) {
     error = "Error conectando al backend";
 }
 
-// Recuperamos el estado actual para mostrar el switch correctamente al cargar
-const configRes = await fetch("http://localhost:3000/auth/registration-status");
-const configData = await configRes.json();
-const isRegistrationEnabled = configData.enabled;
+// 4. CARGA DE CONFIGURACIÓN
+let isRegistrationEnabled = true;
+try {
+    const configRes = await fetch("http://localhost:3000/auth/registration-status");
+    const configData = await configRes.json();
+    isRegistrationEnabled = configData.enabled;
+} catch(e) {}
 ---
 
 <MainLayout title="Admin Usuarios">
     <div class="container">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 2rem;">
-        <h2>Gestión de Usuarios</h2>
-        <div class="config-card" style="background: white; padding: 10px 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); display: flex; align-items: center; gap: 10px;">
+            <h2>Gestión de Usuarios</h2>
+            
+            <div class="config-card" style="background: white; padding: 10px 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); display: flex; align-items: center; gap: 10px;">
                 <span style="font-weight: bold; font-size: 0.9rem;">Registro de Usuarios:</span>
                 <label class="switch">
                     <input type="checkbox" id="reg-toggle" checked={isRegistrationEnabled}>
@@ -44,41 +69,129 @@ const isRegistrationEnabled = configData.enabled;
                     {isRegistrationEnabled ? 'ABIERTO' : 'CERRADO'}
                 </span>
             </div>
+        </div>
+
         {error && <div class="error-msg">{error}</div>}
 
         <div class="card">
-            <table style="width: 100%; text-align: left;">
+            <table style="width: 100%; text-align: left; border-collapse: collapse;">
                 <thead>
-                    <tr><th>ID</th><th>Email</th><th>Rol</th><th>Acciones</th></tr>
+                    <tr style="border-bottom: 1px solid #eee;">
+                        <th style="padding: 10px;">ID</th>
+                        <th style="padding: 10px;">Email</th>
+                        <th style="padding: 10px;">Rol</th>
+                        <th style="padding: 10px;">Acciones</th>
+                    </tr>
                 </thead>
                 <tbody>
-                    {users.map((u: any) => (
-                        <tr>
-                            <td>{u.id}</td>
-                            <td>{u.email}</td>
-                            <td>
-                                <form method="POST" action="/scripts/change-role" style="display:inline;">
-                                    <input type="hidden" name="userId" value={u.id} />
-                                    <select name="role" onchange="this.form.submit()" style="padding:5px;">
-                                        <option value="USER" selected={u.role === 'USER'}>USER</option>
-                                        <option value="ADMIN" selected={u.role === 'ADMIN'}>ADMIN</option>
-                                        <option value="SUPER_ADMIN" selected={u.role === 'SUPER_ADMIN'}>SUPER</option>
-                                    </select>
-                                </form>
-                            </td>
-                            <td>
-                                <form method="POST" action="/scripts/delete-user" onsubmit="return confirm('¿Eliminar?');">
-                                    <input type="hidden" name="userId" value={u.id} />
-                                    <button class="btn btn-danger" style="padding: 5px 10px; font-size: 0.8rem;">X</button>
-                                </form>
-                            </td>
-                        </tr>
-                    ))}
+                    {users.map((u: any) => {
+                        // CÁLCULO POR FILA:
+                        const targetLevel = ROLE_HIERARCHY[u.role] || 0;
+                        // ¿Es este usuario igual o más poderoso que yo?
+                        const isProtected = targetLevel >= myLevel;
+
+                        return (
+                            <tr style="border-bottom: 1px solid #f9f9f9;">
+                                <td style="padding: 10px;">{u.id}</td>
+                                <td style="padding: 10px;">{u.email}</td>
+                                
+                                <td style="padding: 10px;">
+                                    {isProtected ? (
+                                        /* CASO 1: USUARIO PROTEGIDO (Solo texto) */
+                                        <span class="badge-protected">
+                                            {u.role} 🔒
+                                        </span>
+                                    ) : (
+                                        /* CASO 2: USUARIO INFERIOR (Formulario editable) */
+                                        <form method="POST" action="/scripts/change-role" style="display:inline;">
+                                            <input type="hidden" name="userId" value={u.id} />
+                                            <select name="role" onchange="this.form.submit()" class="role-select">
+                                                {/* Mostramos su rol actual siempre */}
+                                                <option value={u.role} selected>{u.role}</option>
+                                                
+                                                {/* Mostramos SOLO los roles permitidos (inferiores al mío) */}
+                                                {assignableRoles.map(role => (
+                                                    role !== u.role && (
+                                                        <option value={role}>{role}</option>
+                                                    )
+                                                ))}
+                                            </select>
+                                        </form>
+                                    )}
+                                </td>
+
+                                <td style="padding: 10px;">
+                                    {!isProtected && (
+                                        /* SOLO MOSTRAMOS BORRAR SI NO ESTÁ PROTEGIDO */
+                                        <form method="POST" action="/scripts/delete-user" onsubmit="return confirm('¿Estás seguro?');">
+                                            <input type="hidden" name="userId" value={u.id} />
+                                            <button class="btn btn-danger" style="padding: 5px 10px; font-size: 0.8rem;">Eliminar</button>
+                                        </form>
+                                    )}
+                                </td>
+                            </tr>
+                        );
+                    })}
                 </tbody>
             </table>
-        </div>
         </div>
     </div>
 </MainLayout>
 
-<script src="../scripts/user.ts"></script>
+<style>
+/* Estilos del Switch */
+.switch { position: relative; display: inline-block; width: 40px; height: 20px; }
+.switch input { opacity: 0; width: 0; height: 0; }
+.slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 34px; }
+.slider:before { position: absolute; content: ""; height: 14px; width: 14px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
+input:checked + .slider { background-color: #2563eb; }
+input:checked + .slider:before { transform: translateX(20px); }
+
+/* Estilos Nuevos para Roles */
+.badge-protected {
+    background-color: #e5e7eb;
+    color: #6b7280;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 0.9rem;
+    font-weight: bold;
+}
+.role-select {
+    padding: 5px; 
+    border-radius: 4px; 
+    border: 1px solid #ccc;
+    cursor: pointer;
+}
+.role-select:hover {
+    border-color: #2563eb;
+}
+</style>
+
+<script>
+    import { apiFetch } from '../../lib/api';
+
+    const toggle = document.getElementById('reg-toggle') as HTMLInputElement;
+    const label = document.getElementById('status-label');
+
+    toggle?.addEventListener('change', async () => {
+        const newState = toggle.checked;
+        if(label) label.innerText = '...';
+
+        try {
+            const res = await apiFetch('/auth/admin/toggle-registration', {
+                method: 'POST',
+                body: JSON.stringify({ enable: newState })
+            });
+
+            if (res.ok) {
+                if(label) label.innerText = newState ? 'ABIERTO' : 'CERRADO';
+            } else {
+                toggle.checked = !newState;
+                alert("Error al cambiar configuración");
+            }
+        } catch (e) {
+            toggle.checked = !newState;
+            alert("Error de conexión");
+        }
+    });
+</script>

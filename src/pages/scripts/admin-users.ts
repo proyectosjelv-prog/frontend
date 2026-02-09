@@ -1,4 +1,4 @@
-// src/scripts/admin-users.ts
+// src/pages/scripts/admin-users.ts
 import { apiFetch } from '../../lib/api'; // <--- IMPORTANTE
 import type { User } from '../../interfaces/auth.types';
 

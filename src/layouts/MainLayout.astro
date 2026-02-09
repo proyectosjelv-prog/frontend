@@ -1,37 +1,15 @@
 ---
 // src/layouts/MainLayout.astro
 import '../styles/main.css';
+import { getSessionUser } from '../lib/session';
+import { hasPermission, UserRole } from '../utils/auth';
 
-// LÓGICA DE SERVIDOR (SSR)
-// Astro captura la cookie que viene del navegador
-const cookieStr = Astro.request.headers.get('cookie'); 
+// 1. Obtenemos el usuario usando nuestra librería
+const user = await getSessionUser(Astro);
+const isLoggedIn = !!user; // true si user existe
 
-let user = null;
-let isLoggedIn = false;
-
-if (cookieStr) {
-  try {
-    // Astro hace de proxy: toma la cookie del navegador y se la pasa a NestJS
-    const response = await fetch("http://localhost:3000/auth/profile", {
-      method: 'GET',
-      headers: { 
-          // IMPORTANTE: Pasamos la cadena de cookies completa
-          Cookie: cookieStr 
-      }
-    });
-
-    if (response.ok) {
-      const data = await response.json();
-      user = data.user;
-      isLoggedIn = true;
-    } else {
-      // Si falla, no hacemos nada (el usuario verá el botón de Login)
-      // Opcional: borrar cookie si quieres ser estricto
-    }
-  } catch (error) {
-    console.error("Backend no disponible");
-  }
-}
+// 2. Calculamos permisos para el menú (Solo Admin o superior ve el enlace)
+const showAdminLink = hasPermission(user?.role, UserRole.ADMIN);
 
 const { title } = Astro.props;
 ---
@@ -47,17 +25,29 @@ const { title } = Astro.props;
     <nav class="navbar">
         <a href="/" class="nav-brand">🚀 Portal Modular</a>
         <div class="nav-links">
-            { !isLoggedIn ? (
-                 <a href="/login" class="btn btn-secondary">Entrar</a>
-                 <a href="/register" class="btn btn-primary">Registro</a>
-            ) : (
-                 <span>Hola, <strong>{user?.username}</strong> ({user?.role})</span>
-                 <a href="/dashboard" class="btn btn-secondary">Dashboard</a>
-                 <form action="/scripts/logout" method="POST" style="margin:0;">
-                    <button type="submit" class="btn btn-danger">Salir</button>
-                 </form>
+    { !isLoggedIn ? (
+        /* AGREGA ESTOS SÍMBOLOS <> AL INICIO Y </> AL FINAL */
+        <>
+            <a href="/login" class="btn btn-secondary">Entrar</a>
+            <a href="/register" class="btn btn-primary">Registro</a>
+        </>
+    ) : (
+        /* AQUÍ TAMBIÉN POR SI ACASO */
+        <>
+            <span>Hola, <strong>{user.username}</strong> ({user.role})</span>
+            
+            <a href="/dashboard" class="btn btn-secondary">Dashboard</a>
+            
+            {showAdminLink && (
+            <a href="/admin/users" class="btn btn-warning">Admin</a>
             )}
-        </div>
+
+            <form action="/scripts/logout" method="POST" style="margin:0;">
+            <button type="submit" class="btn btn-danger">Salir</button>
+            </form>
+        </>
+    )}
+</div>
     </nav>
 
     <main class="container">

@@ -1,4 +1,4 @@
-// src/scripts/logout.ts
+// src/pages/scripts/logout.ts
 import type { APIRoute } from 'astro';
 
 export const POST: APIRoute = async ({ cookies, redirect }) => {

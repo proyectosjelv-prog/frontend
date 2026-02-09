@@ -1,4 +1,4 @@
-// src/scripts/dashboard-logic.ts
+// src/pages/scripts/dashboard-logic.ts
 import { apiFetch } from '../../lib/api'; // Asegúrate que la ruta sea correcta
 import type { ProfileResponse } from '../../interfaces/auth.types';
 

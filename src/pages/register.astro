@@ -1,6 +1,15 @@
 ---
 // src/pages/register.astro
 import MainLayout from '../layouts/MainLayout.astro';
+import { getSessionUser } from '../lib/session'; // <--- 1. Importar
+export const prerender = false; // <--- Importante para leer cookies
+
+// --- 2. BLOQUEO DE USUARIOS LOGUEADOS ---
+const user = await getSessionUser(Astro);
+if (user) {
+    return Astro.redirect('/dashboard');
+}
+
 // Consultamos estado (SSR)
 let isEnabled = true;
 try {

@@ -1,3 +1,4 @@
+// src/pages/scripts/login.ts
 import { apiFetch } from '../../lib/api'; // Importamos nuestro helper
 
     const form = document.getElementById('login-form');

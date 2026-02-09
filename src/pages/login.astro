@@ -1,7 +1,14 @@
 ---
 // src/pages/login.astro
 import MainLayout from '../layouts/MainLayout.astro';
+import { getSessionUser } from '../lib/session';
 export const prerender = false;
+
+// --- 2. BLOQUEO DE USUARIOS LOGUEADOS ---
+const user = await getSessionUser(Astro);
+if (user) {
+    return Astro.redirect('/dashboard'); // Si ya tienes sesión, vas al dashboard
+}
 
 let errorMsg = null;
 
